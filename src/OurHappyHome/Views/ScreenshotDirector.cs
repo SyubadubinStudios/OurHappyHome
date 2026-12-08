@@ -17,7 +17,7 @@ namespace OurHappyHome.Views;
 /// slice of the game, saving PNGs of the real window for the documentation,
 /// then quits. It drives the same code paths a player uses.
 /// </summary>
-public sealed class ScreenshotDirector(MainWindow window, string folder)
+public sealed class ScreenshotDirector(GameHost window, string folder)
 {
     private int _index;
 
@@ -633,7 +633,7 @@ public sealed class ScreenshotDirector(MainWindow window, string folder)
     {
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Size size = window.ClientSize;
+            Size size = window.Bounds.Size;
             using RenderTargetBitmap bitmap = new(new PixelSize((int)size.Width, (int)size.Height), new Avalonia.Vector(96, 96));
             bitmap.Render(window);
             _index++;

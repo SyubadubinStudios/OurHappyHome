@@ -12,14 +12,14 @@ namespace OurHappyHome.Views;
 /// <summary>About the game, with the required credit and scrolling credits.</summary>
 public sealed class AboutScreen : UserControl, IKeyHandler
 {
-    private readonly MainWindow _window;
+    private readonly GameHost _window;
     private readonly Canvas _canvas = new() { ClipToBounds = true };
     private readonly StackPanel _credits = new() { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly DispatcherTimer _timer;
     private double _offset;
     private bool _paused;
 
-    public AboutScreen(MainWindow window)
+    public AboutScreen(GameHost window)
     {
         _window = window;
         Grid root = new();

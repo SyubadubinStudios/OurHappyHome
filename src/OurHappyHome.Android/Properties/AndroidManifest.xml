@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+  <!-- No permissions: the game is fully offline and stores its saves in private app storage. -->
+  <!-- ThreeNet renders through Vulkan here (its GLES path draws nothing on Mali), so Play only offers the game
+       to devices with Vulkan 1.1. Weak GPUs still pass this filter: see docs/installer.md, "Android". -->
+  <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.screen.landscape" android:required="true" />
+  <application
+      android:label="Our Happy Home"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:allowBackup="true"
+      android:fullBackupContent="true"
+      android:hardwareAccelerated="true"
+      android:appCategory="game"
+      android:isGame="true"
+      android:resizeableActivity="true">
+  </application>
+</manifest>

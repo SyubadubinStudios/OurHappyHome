@@ -33,14 +33,23 @@ public sealed class GameRenderer : IDisposable
         Town = new TownView(Scene, Meshes, Textures, Models, Effects, session.Map);
         House = new HouseView(Scene, Meshes, Textures, Models, Effects);
         Characters = new CharacterView(Scene, Meshes, Textures, Models);
-        Sky = new SkyDome(Scene, Textures);
+        Sky = new SkyDome(Scene, Textures, ViewDistance * 0.9f);
 
         _sun = Scene.AddLight(Light.Directional(Vector3.One, 3f) with { CastShadow = true, ShadowNormalBias = 1.6f }, name: "sun");
         _fill = Scene.AddLight(Light.Directional(new Vector3(0.5f, 0.6f, 0.8f), 0.4f), name: "sky-fill");
-        CameraNode = Scene.AddCamera(Camera.Perspective(52f * MathF.PI / 180f, 0.1f, 700f), new Vector3(0, 8, 12));
+        CameraNode = Scene.AddCamera(Camera.Perspective(52f * MathF.PI / 180f, 0.1f, ViewDistance), new Vector3(0, 8, 12));
         Rig = new CameraRig(CameraNode);
         Rig.Snap(new Vector3(session.Controlled.Position.X, 1f, session.Controlled.Position.Y));
     }
+
+    /// <summary>
+    /// Camera far plane. Phones and tablets see less of the town: everything past it is culled (about a third
+    /// of the draw calls from the front yard), and a thicker haze (see <see cref="MobileHaze"/>) hides the edge.
+    /// </summary>
+    private static float ViewDistance => AppPlatform.IsMobile ? 110f : 700f;
+
+    /// <summary>Lowest fog density on mobile: about 75 % fog at the far plane, 5 % at 20 m.</summary>
+    private const float MobileHaze = 0.011f;
 
     public GameSession Session { get; set; }
 
@@ -191,6 +200,11 @@ public sealed class GameRenderer : IDisposable
 
         // Light haze on clear days so the sky dome and its clouds stay visible; heavier in bad weather.
         float fog = 0.0008f + (clouds * 0.0022f) + (weather.Current == WeatherKind.Fog ? weather.Intensity * 0.035f : 0f) + (weather.IsRaining ? 0.004f : 0f);
+        if (AppPlatform.IsMobile)
+        {
+            fog = MathF.Max(fog, MobileHaze);
+        }
+
         _skyColour = sky;
         Vector3 dayClouds = Vector3.Lerp(Vector3.One, new Vector3(0.62f, 0.64f, 0.68f), clouds);
         Vector3 nightClouds = new(0.12f, 0.13f, 0.2f);

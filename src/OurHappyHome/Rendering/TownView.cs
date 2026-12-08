@@ -14,7 +14,8 @@ namespace OurHappyHome.Rendering;
 /// </summary>
 public sealed class TownView
 {
-    private const int MaxStreetLights = 10;
+    /// <summary>Street lamps lit around the camera at night; phones and tablets pay about 7 ms a frame per light.</summary>
+    private static readonly int MaxStreetLights = AppPlatform.IsMobile ? 3 : 10;
 
     private readonly Scene _scene;
     private readonly Meshes _m;

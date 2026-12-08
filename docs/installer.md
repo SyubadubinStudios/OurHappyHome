@@ -107,3 +107,50 @@ Job `windows` memasang Inno Setup (setup.exe + zip portabel), `linux` memasang a
 (AppImage + tar.gz), `macos` membuat `.zip` + `.dmg` untuk arm64 dan x64. Job `publish`
 mengumpulkan semuanya, membuat `SHA256SUMS.txt`, lalu membuat rilis dengan catatan otomatis.
 Checkout memakai Git LFS agar model 3D ikut terbungkus.
+
+## Android
+
+Proyek `src/OurHappyHome.Android` (minimal Android 8.0 / API 26, arm64). Selama perbaikan performa di
+ThreeNet belum dirilis ke NuGet, APK memakai core ThreeNet hasil build lokal:
+
+```bash
+# di repo ThreeNet (rust/threenet-core), NDK 27
+cargo ndk -t arm64-v8a --platform 26 build --release --lib
+# di repo ini
+dotnet build src/OurHappyHome.Android -c Release -p:RuntimeIdentifier=android-arm64 \
+  "-p:ThreeNetNativeDir=<ThreeNet>/rust/target/aarch64-linux-android/release"
+```
+
+### Mode ringan di ponsel dan tablet
+
+GPU ponsel jauh lebih lemah daripada GPU PC, jadi versi Android otomatis memakai:
+
+- **model low-poly** di `src/OurHappyHome.Android/Assets/Models` (sekitar 35 % segitiga). Buat ulang
+  setelah model di `src/OurHappyHome/Assets/Models` berubah: `bash tools/mobile/simplify_models.sh`
+  (butuh Node.js);
+- resolusi 3D 25 / 30 / 40 % (Cepat / Sedang / Tinggi). Default di ponsel adalah **Sedang**;
+- jarak pandang 110 m dengan kabut tipis, tanpa MSAA, bloom, bayangan, maupun SSAO;
+- lampu terbatas: hanya 2 ruangan terdekat yang lampunya menyala sungguhan (jendela ruangan lain tetap
+  bercahaya), lampu meja hanya dalam radius 8 m, dan 3 lampu jalan terdekat. Di Mali-G51 setiap lampu
+  menambah sekitar 7 ms per frame.
+
+### Syarat perangkat
+
+Hasil uji di Huawei MatePad SE 11" (AGS6-W09, Kirin 710, Mali-G51 MP4, RAM 6 GB, Android 10):
+
+| Kualitas | Resolusi 3D | fps |
+|---|---|---|
+| Sedang | 30 % | ±6 |
+| Tinggi | 40 % | ±4 |
+
+Game masih jalan, tapi belum nyaman dimainkan di perangkat ini. Aplikasi lain yang berjalan di latar
+belakang ikut memakai GPU. Saat diuji, satu game lain di latar belakang membuat frame 2–3× lebih lambat.
+
+- **Manifest:** memerlukan Vulkan 1.1 (`android.hardware.vulkan.version`). Jalur GLES ThreeNet di Mali
+  tidak menggambar apa pun, jadi perangkat tanpa Vulkan tidak didukung. Filter ini **tidak** menyaring
+  GPU yang lemah.
+- **Play Console → Katalog perangkat → Aturan pengecualian:** kecualikan perangkat dengan RAM di bawah
+  4 GB (game memakai sekitar 1,3 GB) dan SoC kelas Kirin 710 / Mali-G51.
+- **Perkiraan minimum (belum diuji di perangkat nyata):** GPU kelas Adreno 618 atau Mali-G76 MP4 ke
+  atas, yaitu kira-kira 3× Mali-G51. Uji di satu perangkat kelas itu sebelum menetapkan daftar
+  pengecualian.

@@ -23,7 +23,7 @@ public sealed class ModelLibrary
         _prototypes.Visible = false;
     }
 
-    public static string ModelPath(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", "Models", name + ".glb");
+    public static string ModelPath(string name) => Path.Combine(AppPlatform.ModelsFolder, name + ".glb");
 
     public static bool Exists(string name) => File.Exists(ModelPath(name));
 

@@ -536,7 +536,7 @@ public sealed class SchoolGame : MiniGameBase
                 }
             };
             Body.Children.Add(box);
-            Dispatcher.UIThread.Post(() => box.Focus(), DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(() => box.Focus(), AppPlatform.IdlePriority);
             return;
         }
 

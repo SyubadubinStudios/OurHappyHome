@@ -29,7 +29,7 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
 {
     private Random? _gullRandom;
 
-    private readonly MainWindow _window;
+    private readonly GameHost _window;
     private readonly ThreeNetView _view = new() { Focusable = true };
     private readonly Grid _root = new();
     private readonly Grid _hud = new();
@@ -50,14 +50,14 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
     private MusicMood? _heldMood;
     private readonly List<(int MemoryId, int FramesToWait)> _pendingPhotos = [];
 
-    public GameScreen(MainWindow window, GameSession session)
+    public GameScreen(GameHost window, GameSession session)
     {
         _window = window;
         Session = session;
         Audio = window.Audio;
 
         _view.RendererOptions = QualityOptions(window.Settings.Quality);
-        _view.RenderScale = window.Settings.Quality switch { GraphicsQuality.Low => 0.6, GraphicsQuality.Medium => 0.75, _ => 0.9 };
+        _view.RenderScale = RenderScaleFor(window.Settings.Quality);
         _view.MaxFramesPerSecond = 60;
         _view.IsRendering = false;
         _view.EnableInteraction = false;
@@ -82,7 +82,8 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         _root.Children.Add(_loading);
         Content = _root;
 
-        AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(Initialize, DispatcherPriority.Background);
+        // Let the loading card render before the (slow) world build starts.
+        AttachedToVisualTree += (_, _) => DispatcherTimer.RunOnce(Initialize, TimeSpan.FromMilliseconds(AppPlatform.IsMobile ? 150 : 1), AppPlatform.IdlePriority);
     }
 
     public GameSession Session { get; private set; }
@@ -92,6 +93,11 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
     public GameRenderer? Renderer => _renderer;
 
     public ThreeNetView View => _view;
+
+    /// <summary>Phones and tablets have many pixels but small GPUs: render fewer of them.</summary>
+    private static double RenderScaleFor(GraphicsQuality quality) => AppPlatform.IsMobile
+        ? quality switch { GraphicsQuality.Low => 0.25, GraphicsQuality.Medium => 0.3, _ => 0.4 }
+        : quality switch { GraphicsQuality.Low => 0.6, GraphicsQuality.Medium => 0.75, _ => 0.9 };
 
     private static RendererOptions QualityOptions(GraphicsQuality quality) => RendererOptions.Default with
     {
@@ -112,7 +118,13 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         SsaoRadius = 0.45f,
         SsaoIntensity = 1.3f,
         SsaoDirectStrength = 0.25f,
-    };
+    } is var o && AppPlatform.IsMobile ? o with
+    {
+        MsaaSamples = 1,
+        Bloom = false,
+        Shadows = false,
+        Ssao = false,
+    } : o;
 
     private Border BuildLoading()
     {
@@ -141,8 +153,10 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         _renderer = new GameRenderer(Session) { ReducedIntensity = _window.Settings.ReducedIntensity };
         _view.Scene = _renderer.Scene;
         _view.Camera = _renderer.CameraNode;
-        _view.IsRendering = true;
+        AttachSurface();
+        StartRenderLoop();
         BuildHud();
+        BuildTouchControls();
         _root.Children.Remove(_loading);
         _view.Focus();
         Audio.SetMood(Session.Clock.IsNight ? MusicMood.Night : MusicMood.Cozy);
@@ -153,8 +167,45 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         }
     }
 
+    /// <summary>
+    /// ThreeNetView ticks on a Background-priority timer. Avalonia on Android only runs Background work when the
+    /// UI thread is fully idle, which during play is almost never (one frame every ~17 s), so on mobile the game
+    /// drives frames itself at Input priority: still below layout/composition, but reliably scheduled.
+    /// </summary>
+    private void StartRenderLoop()
+    {
+        if (!AppPlatform.IsMobile)
+        {
+            _view.IsRendering = true;
+            return;
+        }
+
+        _view.IsRendering = false;
+        _frameTimer?.Stop();
+        _frameTimer = new DispatcherTimer(TimeSpan.FromSeconds(1.0 / MobileFrameRate), DispatcherPriority.Input, (_, _) =>
+        {
+            if (AppPlatform.GameSurface is not null)
+            {
+                RenderToSurface();
+            }
+            else
+            {
+                _view.RenderFrame();
+            }
+        });
+        _frameTimer.Start();
+    }
+
+    /// <summary>Phones and tablets: 30 fps keeps the GPU cool and the battery happy.</summary>
+    private const int MobileFrameRate = 30;
+
+    private DispatcherTimer? _frameTimer;
+
     public void Shutdown()
     {
+        _frameTimer?.Stop();
+        _frameTimer = null;
+        DetachSurface();
         _view.IsRendering = false;
         _view.Scene = null;
         _renderer?.Dispose();
@@ -172,8 +223,10 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
 
         _renderer.ReducedIntensity = _window.Settings.ReducedIntensity;
         _view.RendererOptions = QualityOptions(_window.Settings.Quality);
-        _view.RenderScale = _window.Settings.Quality switch { GraphicsQuality.Low => 0.6, GraphicsQuality.Medium => 0.75, _ => 0.9 };
+        _view.RenderScale = RenderScaleFor(_window.Settings.Quality);
+        ResetSurfaceRenderer();
         BuildHud();
+        BuildTouchControls();
     }
 
     // ----------------------------------------------------------------- frame
@@ -184,6 +237,7 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         {
             return;
         }
+
 
         float dt = MathF.Min(e.DeltaSeconds, 0.05f);
         bool modal = PanelOpen && !_buildMode;
@@ -217,6 +271,7 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         }
 
         UpdateToasts(dt);
+        UpdateTouchControls();
 
         _autosaveCheck -= dt;
         if (_autosaveCheck <= 0f)
@@ -229,7 +284,8 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
         }
 
         _frames++;
-        _fpsTimer += dt;
+        // Real frame time, not the clamped simulation step, or anything under 20 fps reads as 20.
+        _fpsTimer += e.DeltaSeconds;
         if (_fpsTimer >= 1f)
         {
             _fps = _frames / _fpsTimer;
@@ -248,11 +304,11 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
             return;
         }
 
-        float forward = Axis(Key.W, Key.S) + Axis(Key.Up, Key.Down);
-        float right = Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left);
+        float forward = Axis(Key.W, Key.S) + Axis(Key.Up, Key.Down) + TouchMove.Y;
+        float right = Axis(Key.D, Key.A) + Axis(Key.Right, Key.Left) + TouchMove.X;
         Vector2 move = (_renderer.Rig.Forward * forward) + (_renderer.Rig.Right * right);
         Session.PlayerMove = move.LengthSquared() > 1f ? Vector2.Normalize(move) : move;
-        Session.PlayerRun = _keys.Contains(Key.LeftShift) || _keys.Contains(Key.RightShift);
+        Session.PlayerRun = _keys.Contains(Key.LeftShift) || _keys.Contains(Key.RightShift) || TouchRun;
 
         float rotate = Axis(Key.Z, Key.C);
         if (rotate != 0f)
@@ -416,7 +472,7 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
             _pendingPhotos.RemoveAt(i);
             try
             {
-                using WriteableBitmap? frame = _view.CaptureFrame();
+                using WriteableBitmap? frame = _surfaceRenderer is null ? _view.CaptureFrame() : null;
                 if (frame is null)
                 {
                     continue;
@@ -460,6 +516,11 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _view.Focus();
+        if (TouchPressed(e))
+        {
+            return;
+        }
+
         PointerPointProperties props = e.GetCurrentPoint(_view).Properties;
         if (props.IsRightButtonPressed || props.IsMiddleButtonPressed)
         {
@@ -474,6 +535,11 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (TouchMoved(e))
+        {
+            return;
+        }
+
         Point p = e.GetPosition(_view);
         if (_rightDragFrom is { } from && _renderer is not null)
         {
@@ -496,6 +562,11 @@ public sealed partial class GameScreen : UserControl, IKeyHandler
 
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (TouchReleased(e))
+        {
+            return;
+        }
+
         Point p = e.GetPosition(_view);
         if (e.InitialPressMouseButton is MouseButton.Right or MouseButton.Middle)
         {

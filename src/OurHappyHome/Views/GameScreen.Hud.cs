@@ -212,7 +212,7 @@ public sealed partial class GameScreen
         };
         _hud.Children.Add(_subtitle);
 
-        _toasts = new StackPanel { Spacing = 6, Width = 330, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 0, 18), IsHitTestVisible = false };
+        _toasts = new StackPanel { Spacing = 6, Width = 330, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 0, AppPlatform.IsMobile ? 240 : 18), IsHitTestVisible = false };
         _toastLife.Clear();
         _hud.Children.Add(_toasts);
 
@@ -341,7 +341,7 @@ public sealed partial class GameScreen
                 Ui.Bar(pet.Hunger, width: 30, height: 6, icon: "🦴"), Ui.Bar(pet.Happiness, width: 30, height: 6, icon: "❤"), Ui.Bar(pet.Trust, width: 30, height: 6, icon: "🤝")));
         }
 
-        _fpsText.Text = _window.Settings.ShowFps ? $"{_fps:0} fps · {_view.Stats.DrawCalls} draws · {_view.Stats.Triangles / 1000}k tris" : "";
+        _fpsText.Text = _window.Settings.ShowFps ? $"{_fps:0} fps · {FrameStats.DrawCalls} draws · {FrameStats.Triangles / 1000}k tris" : "";
         UpdateTips();
     }
 
@@ -448,7 +448,7 @@ public sealed partial class GameScreen
         {
             int index = key - 1;
             string hint = key == 1 ? "E" : key.ToString();
-            Button b = Ui.Button($"[{hint}] {option.Label}", () => ExecuteOption(index), option.Enabled ? (key == 1 ? "#F28C38" : "#FFE3C2") : "#EEE6DC", option.Enabled ? (key == 1 ? "#FFFFFF" : "#4A3A30") : "#A89A8C", 12.5, option.Icon, option.Enabled);
+            Button b = Ui.Button(AppPlatform.IsMobile ? option.Label : $"[{hint}] {option.Label}", () => ExecuteOption(index), option.Enabled ? (key == 1 ? "#F28C38" : "#FFE3C2") : "#EEE6DC", option.Enabled ? (key == 1 ? "#FFFFFF" : "#4A3A30") : "#A89A8C", 12.5, option.Icon, option.Enabled);
             b.Margin = new Thickness(0, 0, 6, 6);
             if (!option.Enabled && option.Reason is not null)
             {
@@ -524,7 +524,7 @@ public sealed partial class GameScreen
         ((StackPanel)toast.Child!).Children[1].Width = 270;
         _toasts.Children.Add(toast);
         _toastLife.Add((toast, 6f));
-        while (_toasts.Children.Count > 6)
+        while (_toasts.Children.Count > (AppPlatform.IsMobile ? 3 : 6))
         {
             _toasts.Children.RemoveAt(0);
             _toastLife.RemoveAt(0);
@@ -585,7 +585,20 @@ public sealed partial class GameScreen
 
     // ----------------------------------------------------------------- tips
 
-    private static readonly (string Id, string TextId, string TextEn)[] Tips =
+    private static (string Id, string TextId, string TextEn)[] Tips => AppPlatform.IsMobile ? MobileTips : DesktopTips;
+
+    private static readonly (string Id, string TextId, string TextEn)[] MobileTips =
+    [
+        ("move", "Geser joystick kiri bawah untuk berjalan (dorong penuh untuk berlari). Ketuk tanah untuk berjalan ke sana. Seret layar untuk memutar kamera, cubit untuk zoom.", "Push the joystick (bottom left) to walk, all the way to run. Tap the ground to walk there. Drag the screen to turn the camera, pinch to zoom."),
+        ("interact", "Dekati benda atau anggota keluarga, lalu ketuk tombol di bawah untuk berinteraksi.", "Walk up to things or family members and tap a button below to interact."),
+        ("needs", "Kartu kiri atas menunjukkan kebutuhanmu. Jika ada yang merah, cari makan, tidur, mandi atau bermain!", "The top-left card shows your needs. When one turns red, eat, sleep, wash or play!"),
+        ("family", "Panel kanan menunjukkan keluarga. Mereka hidup sendiri, tapi kamu bisa ketuk untuk bermain sebagai mereka.", "The right panel shows the family. They live on their own, but you can tap to play as them."),
+        ("map", "Ketuk tombol peta untuk melihat kota: sekolah, supermarket, taman, pantai, hutan dan perkemahan.", "Tap the map button for the town: school, supermarket, park, beach, forest and campsite."),
+        ("build", "Ketuk tombol palu untuk mode bangun: tambah ruangan, beli perabot, cat dinding.", "Tap the hammer button for build mode: add rooms, buy furniture, paint walls."),
+        ("journal", "Ketuk tombol buku untuk jurnal: tujuan bab, kalender keluarga dan pencapaian.", "Tap the book button for the journal: chapter goals, the family calendar and achievements."),
+    ];
+
+    private static readonly (string Id, string TextId, string TextEn)[] DesktopTips =
     [
         ("move", "Gunakan W A S D (atau klik tanah) untuk berjalan. Tahan Shift untuk berlari. Seret klik kanan untuk memutar kamera.", "Use W A S D (or click the ground) to walk. Hold Shift to run. Right-drag to turn the camera."),
         ("interact", "Dekati benda atau anggota keluarga, lalu tekan E (atau klik tombol) untuk berinteraksi.", "Walk up to things or family members and press E (or click a button) to interact."),

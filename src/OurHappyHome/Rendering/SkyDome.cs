@@ -14,7 +14,7 @@ namespace OurHappyHome.Rendering;
 /// </summary>
 public sealed class SkyDome
 {
-    private const float Radius = 600f;
+    private readonly float _radius;
     private readonly Node _sky;
     private readonly Node _clouds;
     private readonly Material _skyMaterial;
@@ -22,9 +22,12 @@ public sealed class SkyDome
     private readonly Node _stars;
     private readonly Material _starMaterial;
     private float _yaw;
+    private bool _starsVisible = true;
 
-    public SkyDome(Scene scene, Textures textures)
+    /// <param name="radius">Must stay inside the camera's far plane.</param>
+    public SkyDome(Scene scene, Textures textures, float radius = 600f)
     {
+        _radius = radius;
         Geometry sphere = scene.CreateSphereGeometry(1f, 48, 24);
 
         Texture gradient = textures.Draw(16, 512, dc =>
@@ -54,7 +57,7 @@ public sealed class SkyDome
         _sky = scene.AddMesh(sphere, _skyMaterial, null, "sky");
         _sky.CastShadow = false;
         _sky.ReceiveShadow = false;
-        _sky.Scale = new Vector3(Radius);
+        _sky.Scale = new Vector3(_radius);
 
         Texture clouds = textures.Draw(1024, 512, PaintClouds);
         _cloudMaterial = scene.CreateMaterial(MaterialOptions.Basic(Vector4.One) with
@@ -68,7 +71,7 @@ public sealed class SkyDome
         _clouds = scene.AddMesh(sphere, _cloudMaterial, null, "clouds");
         _clouds.CastShadow = false;
         _clouds.ReceiveShadow = false;
-        _clouds.Scale = new Vector3(Radius * 0.96f);
+        _clouds.Scale = new Vector3(_radius * 0.96f);
 
         Texture stars = textures.Draw(2048, 512, PaintStars);
         _starMaterial = scene.CreateMaterial(MaterialOptions.Basic(Vector4.One) with
@@ -82,7 +85,7 @@ public sealed class SkyDome
         _stars = scene.AddMesh(sphere, _starMaterial, null, "stars");
         _stars.CastShadow = false;
         _stars.ReceiveShadow = false;
-        _stars.Scale = new Vector3(Radius * 0.98f);
+        _stars.Scale = new Vector3(_radius * 0.98f);
     }
 
     /// <summary>
@@ -147,6 +150,14 @@ public sealed class SkyDome
         _sky.Position = cameraPosition;
         _stars.Position = cameraPosition;
         _stars.EulerAngles = new Vector3(0f, _yaw * 0.3f, 0f);
+        // A whole-screen blended layer: skip it while the stars are invisible anyway (daytime, cloudy nights).
+        bool stars = starOpacity > 0.01f;
+        if (stars != _starsVisible)
+        {
+            _starsVisible = stars;
+            _stars.Visible = stars;
+        }
+
         _starMaterial.Update(o => o with { BaseColor = new Vector4(1f, 1f, 1f, Math.Clamp(starOpacity, 0f, 1f)) });
         _clouds.Position = cameraPosition;
         _yaw += dt * (0.004f + (windSpeed * 0.01f));

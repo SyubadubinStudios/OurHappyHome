@@ -35,7 +35,7 @@ public sealed class AudioManager : IDisposable
         Settings = settings;
         try
         {
-            _engine = AudioEngine.Open();
+            _engine = AppPlatform.OpenAudio();
         }
         catch (Exception)
         {
@@ -83,7 +83,7 @@ public sealed class AudioManager : IDisposable
 
     public bool HasRecordedVoices => Directory.Exists(VoiceFolder) && Directory.GetFiles(VoiceFolder, "*.mp3").Length > 0;
 
-    private static string VoiceFolder => Path.Combine(AppContext.BaseDirectory, "Assets", "Voice");
+    private static string VoiceFolder => AppPlatform.VoiceFolder;
 
     // --------------------------------------------------------------- effects
 
@@ -227,5 +227,9 @@ public sealed class AudioManager : IDisposable
         _mood = null;
     }
 
-    public void Dispose() => _engine?.Dispose();
+    public void Dispose()
+    {
+        AppPlatform.CloseAudio?.Invoke();
+        _engine?.Dispose();
+    }
 }

@@ -13,7 +13,7 @@ namespace OurHappyHome.Views;
 /// <summary>Title screen: key art, logo, main menu, new game, load and settings.</summary>
 public sealed class MenuScreen : UserControl, IKeyHandler
 {
-    private readonly MainWindow _window;
+    private readonly GameHost _window;
     private readonly Grid _layers = new();
     private readonly Image _art;
     private readonly Canvas _petals = new() { IsHitTestVisible = false };
@@ -22,7 +22,7 @@ public sealed class MenuScreen : UserControl, IKeyHandler
     private readonly List<(TextBlock Glyph, double X, double Y, double Speed, double Phase)> _floating = [];
     private double _time;
 
-    public MenuScreen(MainWindow window)
+    public MenuScreen(GameHost window)
     {
         _window = window;
         _art = new Image { Source = Ui.Image("Art/key-art.jpg"), Stretch = Stretch.UniformToFill, RenderTransformOrigin = RelativePoint.Center };
@@ -52,7 +52,10 @@ public sealed class MenuScreen : UserControl, IKeyHandler
         }
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => Animate());
-        _timer.Start();
+        if (Environment.GetEnvironmentVariable("OHH_NOANIM") is null && !AppPlatform.IsMobile)
+        {
+            _timer.Start();
+        }
         DetachedFromVisualTree += (_, _) => _timer.Stop();
     }
 

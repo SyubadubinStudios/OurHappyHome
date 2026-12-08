@@ -49,7 +49,10 @@ public sealed class GameSettings
 
     public bool Tutorials { get; set; } = true;
 
-    public GraphicsQuality Quality { get; set; } = GraphicsQuality.High;
+    /// <summary>Quality for a first start; phones and tablets set Medium before any settings load.</summary>
+    public static GraphicsQuality DefaultQuality { get; set; } = GraphicsQuality.High;
+
+    public GraphicsQuality Quality { get; set; } = DefaultQuality;
 
     public bool ShowFps { get; set; }
 

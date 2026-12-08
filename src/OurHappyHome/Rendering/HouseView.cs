@@ -77,6 +77,7 @@ public sealed class HouseView
     private readonly List<DoorVisual> _doors = [];
     private readonly List<Node> _roofs = [];
     private readonly Dictionary<RoomId, Node> _roomLights = [];
+    private readonly Dictionary<RoomId, Vector2> _roomCentres = [];
     private readonly Dictionary<int, FurnitureVisual> _furniture = [];
     private readonly Dictionary<int, HazardVisual> _hazards = [];
     private int _revision = -1;
@@ -157,6 +158,7 @@ public sealed class HouseView
         _roofs.Clear();
         _upperRoofs.Clear();
         _roomLights.Clear();
+        _roomCentres.Clear();
 
         Material foundation = _t.Solid("#D9D2C5", 0.9f);
         foreach (RoomDef room in house.IndoorRooms)
@@ -183,6 +185,7 @@ public sealed class HouseView
             Node light = _scene.AddLight(Light.Point(new Vector3(1f, 0.82f, 0.62f), 7f, MathF.Max(a.Width, a.Depth) + 2.5f), parent, $"light-{room.Id}");
             light.Position = new Vector3(a.Center.X, 2.45f, a.Center.Y);
             _roomLights[room.Id] = light;
+            _roomCentres[room.Id] = a.Center;
         }
 
         foreach (WallSegment wall in house.Walls)
@@ -777,13 +780,41 @@ public sealed class HouseView
 
     private bool _lightsWereOn;
 
+    /// <summary>
+    /// Phones and tablets: lit rooms whose lamp actually shines. ThreeNet shades each pixel once per light that
+    /// reaches it, and on a Mali-G51 every extra light costs about 7 ms a frame, so only the rooms nearest the
+    /// player get their light; the windows of the others still glow.
+    /// </summary>
+    private const int MobileRoomLights = 2;
+
+    /// <summary>Phones and tablets: furniture lamps further from the player than this stay dark.</summary>
+    private const float MobileLampReach = 8f;
+
+    private readonly List<(float Distance, RoomId Room)> _litRooms = [];
+
     private void UpdateLights(GameSession session)
     {
         bool anyLit = false;
+        Vector2 player = session.Controlled.Position;
+        _litRooms.Clear();
+        foreach (RoomId room in _roomLights.Keys)
+        {
+            if (session.RoomLit(room))
+            {
+                anyLit = true;
+                _litRooms.Add((Vector2.Distance(_roomCentres[room], player), room));
+            }
+        }
+
+        if (AppPlatform.IsMobile && _litRooms.Count > MobileRoomLights)
+        {
+            _litRooms.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+            _litRooms.RemoveRange(MobileRoomLights, _litRooms.Count - MobileRoomLights);
+        }
+
         foreach ((RoomId room, Node light) in _roomLights)
         {
-            bool lit = session.RoomLit(room);
-            anyLit |= lit;
+            bool lit = _litRooms.Exists(r => r.Room == room);
             if (light.Light is { } l && l.Enabled != lit)
             {
                 light.Light = l with { Enabled = lit };
@@ -810,7 +841,8 @@ public sealed class HouseView
         {
             if (f.Light is { Light: { } l } node)
             {
-                bool on = session.State.House.PowerOn && (session.Hour < 6.5f || session.Hour > 17.5f);
+                bool on = session.State.House.PowerOn && (session.Hour < 6.5f || session.Hour > 17.5f)
+                    && (!AppPlatform.IsMobile || Vector2.Distance(f.Position, player) < MobileLampReach);
                 if (l.Enabled != on)
                 {
                     node.Light = l with { Enabled = on };

@@ -10,7 +10,7 @@ namespace OurHappyHome.Views;
 /// <summary>Settings including every accessibility option from design section 27.</summary>
 public static class SettingsPanel
 {
-    public static Control Build(MainWindow window, Action onClose)
+    public static Control Build(GameHost window, Action onClose)
     {
         GameSettings s = window.Settings;
         StackPanel body = new() { Spacing = 14 };
@@ -96,11 +96,14 @@ public static class SettingsPanel
             Section("🖥", Loc.T("Grafis", "Graphics"));
             body.Children.Add(Choice(Loc.T("Kualitas grafis", "Graphics quality"), s.Quality,
                 [(GraphicsQuality.Low, Loc.T("Cepat", "Fast")), (GraphicsQuality.Medium, Loc.T("Sedang", "Medium")), (GraphicsQuality.High, Loc.T("Tinggi", "High"))], v => s.Quality = v));
-            body.Children.Add(Toggle(Loc.T("Layar penuh (F11)", "Fullscreen (F11)"), "", s.Fullscreen, v =>
+            if (AppPlatform.SetFullscreen is { } setFullscreen)
             {
-                s.Fullscreen = v;
-                window.WindowState = v ? WindowState.FullScreen : WindowState.Normal;
-            }));
+                body.Children.Add(Toggle(Loc.T("Layar penuh (F11)", "Fullscreen (F11)"), "", s.Fullscreen, v =>
+                {
+                    s.Fullscreen = v;
+                    setFullscreen(v);
+                }));
+            }
             body.Children.Add(Toggle(Loc.T("Tampilkan FPS", "Show FPS"), "", s.ShowFps, v => s.ShowFps = v));
             body.Children.Add(Ui.Button(Loc.T("Simpan & tutup", "Save & close"), () =>
             {

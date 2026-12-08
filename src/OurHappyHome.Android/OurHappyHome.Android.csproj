@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Android head. It compiles the same sources as the desktop app (src/OurHappyHome) except the desktop
+    entry point and window, and packs the 3D models and voice lines as Android assets that
+    AssetInstaller unpacks into app storage on first launch.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>OurHappyHome</AssemblyName>
+    <RootNamespace>OurHappyHome</RootNamespace>
+    <ApplicationId>com.syubadubin.ourhappyhome</ApplicationId>
+    <ApplicationTitle>Our Happy Home</ApplicationTitle>
+    <!-- versionCode must grow with every Play Store upload; versionName follows Directory.Build.props. -->
+    <ApplicationVersion>5</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- ThreeNet.Native ships arm64 (phones/tablets) and x64 (emulators). -->
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <NoWarn>$(NoWarn);CS1591;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidPackageFormats>aab;apk</AndroidPackageFormats>
+    <!-- Avalonia and System.Text.Json use reflection; keep trimming off so nothing goes missing at runtime. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- Generated JNI marshal methods went stale between incremental builds (UnsatisfiedLinkError at start). -->
+    <AndroidEnableMarshalMethods>false</AndroidEnableMarshalMethods>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
+  <!-- Upload-key signing. Values come from the environment / command line, never from the repository. -->
+  <PropertyGroup Condition="'$(AndroidKeyStorePath)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(AndroidKeyStorePath)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>$(AndroidKeyAliasName)</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>env:OHH_KEYSTORE_PASSWORD</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>env:OHH_KEY_PASSWORD</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Android" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="ThreeNet" Version="0.12.2" />
+    <PackageReference Include="ThreeNet.Avalonia" Version="0.12.2" />
+  </ItemGroup>
+
+  <!-- The Android SDK adds these implicitly; they clash with Avalonia's Button, Orientation and Application. -->
+  <ItemGroup>
+    <Using Remove="Android.App" />
+    <Using Remove="Android.Widget" />
+    <Using Remove="Android.OS.Bundle" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OurHappyHome.Core\OurHappyHome.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Shared game code from the desktop project. -->
+  <PropertyGroup>
+    <SharedDir>..\OurHappyHome\</SharedDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SharedDir)**\*.cs"
+             Exclude="$(SharedDir)Program.cs;$(SharedDir)Views\MainWindow.cs;$(SharedDir)obj\**;$(SharedDir)bin\**"
+             LinkBase="Shared" />
+    <AvaloniaXaml Include="$(SharedDir)App.axaml" Link="App.axaml" />
+    <AvaloniaResource Include="$(SharedDir)Assets\Art\**\*" Link="Assets\Art\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="$(SharedDir)Assets\icon.ico" Link="Assets\icon.ico" />
+    <!-- Packed into the APK/AAB under assets/Models and assets/Voice; unpacked by AssetInstaller. -->
+    <!-- Low-poly copies of the desktop models (tools/mobile/simplify_models.sh); mobile GPUs can't take the originals. -->
+    <AndroidAsset Include="Assets\Models\**\*.glb" Link="Assets\Models\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="$(SharedDir)Assets\Voice\**\*.mp3" Link="Assets\Voice\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Test a locally built ThreeNet core: -p:ThreeNetNativeDir=<folder holding libthreenet_core.so> (arm64). -->
+  <Target Name="UseLocalThreeNetCore" AfterTargets="ResolvePackageAssets" Condition="'$(ThreeNetNativeDir)' != ''">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libthreenet_core.so'" />
+      <RuntimePackAsset Remove="@(RuntimePackAsset)" Condition="'%(Filename)%(Extension)' == 'libthreenet_core.so'" />
+      <AndroidNativeLibrary Include="$(ThreeNetNativeDir)\libthreenet_core.so" Abi="arm64-v8a" />
+    </ItemGroup>
+  </Target>
+</Project>

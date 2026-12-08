@@ -256,7 +256,9 @@ public sealed partial class GameScreen
                 break;
         }
 
-        body.Children.Add(Ui.Text(Loc.T("WASD menggeser kamera · roda zoom · Esc/B keluar", "WASD pans · wheel zooms · Esc/B exits"), 11.5, Ui.Muted, wrap: true));
+        body.Children.Add(Ui.Text((AppPlatform.IsMobile
+            ? Loc.T("Joystick menggeser kamera · cubit untuk zoom · ketuk untuk menaruh · ↻ memutar", "Joystick pans · pinch zooms · tap to place · ↻ rotates")
+            : Loc.T("WASD menggeser kamera · roda zoom · Esc/B keluar", "WASD pans · wheel zooms · Esc/B exits")), 11.5, Ui.Muted, wrap: true));
         ScrollViewer scroll = new() { Content = body, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         _buildPanel = Ui.Card(scroll, 14, "#FFF8EC", 20);
         _buildPanel.Width = 330;
@@ -272,8 +274,8 @@ public sealed partial class GameScreen
             return;
         }
 
-        float forward = Axis(Avalonia.Input.Key.W, Avalonia.Input.Key.S) + Axis(Avalonia.Input.Key.Up, Avalonia.Input.Key.Down);
-        float right = Axis(Avalonia.Input.Key.D, Avalonia.Input.Key.A) + Axis(Avalonia.Input.Key.Right, Avalonia.Input.Key.Left);
+        float forward = Axis(Avalonia.Input.Key.W, Avalonia.Input.Key.S) + Axis(Avalonia.Input.Key.Up, Avalonia.Input.Key.Down) + TouchMove.Y;
+        float right = Axis(Avalonia.Input.Key.D, Avalonia.Input.Key.A) + Axis(Avalonia.Input.Key.Right, Avalonia.Input.Key.Left) + TouchMove.X;
         Vector2 pan = (_renderer.Rig.Forward * forward) + (_renderer.Rig.Right * right);
         Vector3 c = _renderer.Rig.BuildCenter + (new Vector3(pan.X, 0f, pan.Y) * 14f * dt);
         _renderer.Rig.BuildCenter = new Vector3(Math.Clamp(c.X, -20f, 22f), _renderer.Rig.BuildCenter.Y, Math.Clamp(c.Z, -20f, 20f));
