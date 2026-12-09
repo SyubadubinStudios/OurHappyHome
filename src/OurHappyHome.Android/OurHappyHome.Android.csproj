@@ -48,8 +48,8 @@
     <PackageReference Include="Avalonia.Android" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
-    <PackageReference Include="ThreeNet" Version="0.12.2" />
-    <PackageReference Include="ThreeNet.Avalonia" Version="0.12.2" />
+    <PackageReference Include="ThreeNet" Version="0.12.3" />
+    <PackageReference Include="ThreeNet.Avalonia" Version="0.12.3" />
   </ItemGroup>
 
   <!-- The Android SDK adds these implicitly; they clash with Avalonia's Button, Orientation and Application. -->

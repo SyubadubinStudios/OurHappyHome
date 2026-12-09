@@ -166,12 +166,14 @@ Checklist pengembangan. Roadmap ada di [Plan.md](Plan.md).
 - [x] Diuji ulang: build bersih, 55 test lulus, mode screenshot merender 46 adegan tanpa error, game berjalan
       normal
 
-## 2026-12-09 · Android (belum dirilis)
+## 2026-12-09 · v1.5 · Android
+- [x] ThreeNet 0.12.3 (perbaikan performa GPU mobile dan GLES, hasil port ini)
 - [x] Proyek `src/OurHappyHome.Android` (API 26+, arm64): aset model & suara dibongkar saat pertama jalan, audio, kontrol sentuh (joystick + tombol)
 - [x] Mode ringan mobile: model low-poly (`tools/mobile/simplify_models.sh`), resolusi 3D 25/30/40 %, jarak pandang 110 m + kabut, tanpa MSAA/bloom/bayangan/SSAO
 - [x] Batas lampu di mobile: 2 ruangan terdekat, lampu meja dalam 8 m, 3 lampu jalan
 - [x] Manifest mewajibkan Vulkan 1.1; syarat perangkat & hasil uji di `docs/installer.md`
-- [ ] Paket Play Store
+- [x] Paket Play Store di `store/play/`: listing ID/EN, ikon 512, feature graphic, screenshot, kebijakan privasi, jawaban konten aplikasi, skrip AAB bertanda tangan
+- [x] Kartu interaksi tidak lagi tertutup tombol sentuh; menu menampilkan versi sebenarnya
 
 ## Catatan perbaikan selama pengembangan
 - Titik pendekatan kursi makan semula berada di dalam meja, sehingga AI tidak pernah sampai. Sekarang titiknya dihitung di luar footprint, dan perjalanan punya batas waktu.

@@ -24,14 +24,14 @@ installer/
 
 ```powershell
 # Windows (PowerShell). Linux & macOS ikut dibangun bila Git Bash / bash tersedia.
-powershell -ExecutionPolicy Bypass -File installer/build-all.ps1 -Version 1.4.1
+powershell -ExecutionPolicy Bypass -File installer/build-all.ps1 -Version 1.5.0
 powershell -ExecutionPolicy Bypass -File installer/build-all.ps1 -Platforms win
 ```
 
 ```bash
 # Linux / macOS / Git Bash
-bash installer/linux/build-linux.sh 1.4.1
-bash installer/macos/build-macos.sh 1.4.1
+bash installer/linux/build-linux.sh 1.5.0
+bash installer/macos/build-macos.sh 1.5.0
 ```
 
 | Paket | Isi | Ukuran ±|
@@ -59,7 +59,7 @@ Kebutuhan: Windows 10/11 64-bit dengan GPU DirectX 12.
 ### Linux
 
 ```bash
-tar -xzf OurHappyHome-1.4.1-linux-x64.tar.gz
+tar -xzf OurHappyHome-1.5.0-linux-x64.tar.gz
 cd OurHappyHome && ./install.sh          # ke ~/.local/share/OurHappyHome, perintah: ourhappyhome
 ~/.local/share/OurHappyHome/uninstall.sh  # copot (tambah --remove-saves untuk hapus simpanan)
 ```
@@ -75,7 +75,7 @@ Developer ID dan lakukan notarisasi:
 
 ```bash
 codesign --deep --force --options runtime --sign "Developer ID Application: ..." "Our Happy Home.app"
-xcrun notarytool submit OurHappyHome-1.4.1-macos-arm64.zip --apple-id ... --wait
+xcrun notarytool submit OurHappyHome-1.5.0-macos-arm64.zip --apple-id ... --wait
 ```
 
 Kebutuhan: macOS 12 atau lebih baru (Metal). Ada paket terpisah untuk Apple Silicon (`arm64`) dan
@@ -110,16 +110,18 @@ Checkout memakai Git LFS agar model 3D ikut terbungkus.
 
 ## Android
 
-Proyek `src/OurHappyHome.Android` (minimal Android 8.0 / API 26, arm64). Selama perbaikan performa di
-ThreeNet belum dirilis ke NuGet, APK memakai core ThreeNet hasil build lokal:
+Proyek `src/OurHappyHome.Android` (minimal Android 8.0 / API 26, arm64 + x64 untuk emulator). Butuh workload
+.NET Android dan Android SDK.
 
 ```bash
-# di repo ThreeNet (rust/threenet-core), NDK 27
-cargo ndk -t arm64-v8a --platform 26 build --release --lib
-# di repo ini
-dotnet build src/OurHappyHome.Android -c Release -p:RuntimeIdentifier=android-arm64 \
-  "-p:ThreeNetNativeDir=<ThreeNet>/rust/target/aarch64-linux-android/release"
+# APK uji (arm64)
+dotnet build src/OurHappyHome.Android -c Release -p:RuntimeIdentifier=android-arm64
+# AAB + APK bertanda tangan untuk Google Play (lihat store/play/README.md)
+bash installer/android/build-android.sh 1.5.0
 ```
+
+Untuk mencoba core ThreeNet hasil build lokal, tambahkan
+`-p:ThreeNetNativeDir=<ThreeNet>/rust/target/aarch64-linux-android/release`.
 
 ### Mode ringan di ponsel dan tablet
 

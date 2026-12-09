@@ -192,7 +192,8 @@ public sealed partial class GameScreen
         _prompt = Ui.Card(_promptBody, 12);
         _prompt.HorizontalAlignment = HorizontalAlignment.Center;
         _prompt.VerticalAlignment = VerticalAlignment.Bottom;
-        _prompt.Margin = new Thickness(0, 0, 0, 18);
+        // Phones and tablets: above the round touch buttons, which would otherwise cover its first options.
+        _prompt.Margin = new Thickness(0, 0, 0, AppPlatform.IsMobile ? 120 : 18);
         _prompt.MaxWidth = 560;
         _prompt.IsVisible = false;
         _hud.Children.Add(_prompt);
@@ -206,7 +207,7 @@ public sealed partial class GameScreen
             Child = _subtitleText,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 0, 200),
+            Margin = new Thickness(0, 0, 0, AppPlatform.IsMobile ? 260 : 200),
             IsVisible = false,
             IsHitTestVisible = false,
         };

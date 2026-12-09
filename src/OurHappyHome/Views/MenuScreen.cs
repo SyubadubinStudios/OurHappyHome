@@ -130,7 +130,7 @@ public sealed class MenuScreen : UserControl, IKeyHandler
         root.Children.Add(corner);
         root.Children.Add(new TextBlock
         {
-            Text = "Dibuat oleh Ariana Mischa Fadhila · Syubadubin Studios · v1.0",
+            Text = $"Dibuat oleh Ariana Mischa Fadhila · Syubadubin Studios · v{AppVersion}",
             Foreground = Ui.B("#FFE8C7"),
             FontSize = Ui.Fs(12),
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -275,4 +275,9 @@ public sealed class MenuScreen : UserControl, IKeyHandler
     public void KeyUp(KeyEventArgs e)
     {
     }
+
+    /// <summary>The version from Directory.Build.props, without the commit hash suffix.</summary>
+    private static string AppVersion =>
+        (typeof(MenuScreen).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion.Split('+')[0] ?? "?";
 }

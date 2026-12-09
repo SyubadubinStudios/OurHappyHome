@@ -63,7 +63,7 @@ public sealed partial class GameSession
 
         if (Date.IsSchoolDay && Hour is >= 6.6f and < 12f && State.School.LessonDay != Clock.DayIndex && me.IsChild)
         {
-            return ("🏫", Loc.T("Pergi ke sekolah (tekan M untuk peta)", "Go to school (press M for the map)"));
+            return ("🏫", Loc.T("Pergi ke sekolah (buka Peta 🗺️)", "Go to school (open the Map 🗺️)"));
         }
 
         if (Progression.Chapters.Get(State.Chapter) is { } chapter && chapter.Goals.FirstOrDefault(g => !g.Done(State)) is { } goal)
